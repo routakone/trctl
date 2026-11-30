@@ -21,7 +21,7 @@ tokio = { version = "1.15" }
 clap = { version = "4", features = ["derive", "cargo"]}
 clap_complete = "4"
 serde = { version = "1.0.132" }
-confy = { version = "0.6.1" }
+confy = { version = "2" }
 anyhow = { version = "1.0.52" }
 url = { version = "2.2.2", features = ["serde"] }
 base64 = { version = "0.23" }
