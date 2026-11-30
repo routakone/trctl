@@ -189,7 +189,8 @@ fi
 
 rm --interactive=never -r -- "$basepath"
 if [ "${basedir##*/}" = "$hsh" ]; then
-  rmdir -- "$basedir"
+  # the torrent has been moved by now, whatever else the directory holds
+  rmdir -- "$basedir" || log warn "left ${basedir#"$torrentroot"} as it is"
   sync -- "${basedir%/*}"
 else
   sync -- "${basedir}"
