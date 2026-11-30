@@ -59,7 +59,7 @@ while [ "$#" -gt 0 ]; do
 done
 
 if [ "$logged" = 0 ]; then
-  exec systemd-cat -p notice -t completed --level-prefix=yes sh "$0" "$@" --systemd --logged
+  exec systemd-cat -p notice -t completed --level-prefix=yes bash "$0" "$@" --systemd --logged
 fi
 
 # A torrent that already is in one of the destinations stays there.
