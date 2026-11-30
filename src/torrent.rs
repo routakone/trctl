@@ -116,7 +116,7 @@ impl Torrent {
                         let mut hasher = Sha1::new();
                         let infobytes = infodict.into_raw().context("info dict")?;
                         hasher.update(infobytes);
-                        info_hash.replace(format!("{:x}", hasher.finalize()));
+                        info_hash.replace(hex::encode(hasher.finalize()));
                     }
                 }
             }
@@ -128,5 +128,27 @@ impl Torrent {
             length: length.ok_or(TorrentError::Custom("length could not be calculated"))?,
             name: name.ok_or(TorrentError::Custom("name could not be found"))?,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Torrent;
+
+    #[test]
+    fn multi_file() {
+        let bytes = format!(
+            "d8:announce10:http://x/a4:infod\
+             5:filesld6:lengthi10e4:pathl1:a5:b.txteed6:lengthi32e4:pathl5:c.txteee\
+             4:name7:top dir12:piece lengthi16384e6:pieces60:{}e3:zzz5:aftere",
+            "x".repeat(60)
+        );
+        let torrent = Torrent::from_bytes(bytes.as_bytes()).unwrap();
+        assert_eq!(
+            torrent.info_hash,
+            "f9deddb985f5825051a23759a1f240a06a219fbe"
+        );
+        assert_eq!(torrent.length, 42);
+        assert_eq!(torrent.name, b"top dir");
     }
 }
