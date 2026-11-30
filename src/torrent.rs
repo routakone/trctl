@@ -100,7 +100,9 @@ impl Torrent {
                                                                 u64::decode_bencode_object(value)
                                                                     .context("invalid u64")?,
                                                             )
-                                                            .expect("length overflowed");
+                                                            .ok_or(TorrentError::Custom(
+                                                                "length overflowed",
+                                                            ))?;
                                                     }
                                                     (_, _) => {}
                                                 }
@@ -165,6 +167,18 @@ mod tests {
         );
         assert_eq!(torrent.length, 5);
         assert_eq!(torrent.name, b"f.bin");
+    }
+
+    #[test]
+    fn length_overflow() {
+        let bytes = format!(
+            "d4:infod5:filesld6:lengthi{}e4:pathl1:aeed6:lengthi1e4:pathl1:beee\
+             4:name1:x12:piece lengthi16384e6:pieces20:{}ee",
+            u64::MAX,
+            "y".repeat(20)
+        );
+        let err = Torrent::from_bytes(bytes.as_bytes()).unwrap_err();
+        assert!(err.to_string().contains("overflowed"), "{err}");
     }
 
     #[test]
