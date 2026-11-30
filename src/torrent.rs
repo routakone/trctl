@@ -151,4 +151,26 @@ mod tests {
         assert_eq!(torrent.length, 42);
         assert_eq!(torrent.name, b"top dir");
     }
+
+    #[test]
+    fn single_file() {
+        let bytes = format!(
+            "d4:infod6:lengthi5e4:name5:f.bin12:piece lengthi16384e6:pieces20:{}ee",
+            "y".repeat(20)
+        );
+        let torrent = Torrent::from_bytes(bytes.as_bytes()).unwrap();
+        assert_eq!(
+            torrent.info_hash,
+            "d13ced56cb7355f461084e1050ca373f60e4d8a5"
+        );
+        assert_eq!(torrent.length, 5);
+        assert_eq!(torrent.name, b"f.bin");
+    }
+
+    #[test]
+    fn not_a_torrent() {
+        assert!(Torrent::from_bytes(b"").is_err());
+        assert!(Torrent::from_bytes(b"d4:infod4:name1:xee").is_err());
+        assert!(Torrent::from_bytes(b"<html>").is_err());
+    }
 }

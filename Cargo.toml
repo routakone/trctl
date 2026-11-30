@@ -26,7 +26,7 @@ anyhow = { version = "1.0.52" }
 url = { version = "2.2.2", features = ["serde"] }
 base64 = { version = "0.23" }
 # mockall = { version = "*" }
-bendy = { version = "0.3.3" }
+bendy = { version = "0.6" }
 sha1 = { version = "0.11" }
 #env_logger = { version = "0" }
 log = { version = "0.4.14" }
