@@ -22,7 +22,7 @@ const NAME: &str = env!("CARGO_PKG_NAME");
 #[derive(Parser, Debug)]
 #[command()]
 pub struct Cli {
-    /// Sen verbosity
+    /// Set verbosity
     #[arg(long, short, action = clap::ArgAction::Count)]
     pub verbose: u8,
     /// Run with a mock rpc client

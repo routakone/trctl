@@ -63,8 +63,8 @@ _trctl() {
     _arguments "${_arguments_options[@]}" : \
 '-c+[Configuration file]:CONFIG:_files' \
 '--config=[Configuration file]:CONFIG:_files' \
-'*-v[Sen verbosity]' \
-'*--verbose[Sen verbosity]' \
+'*-v[Set verbosity]' \
+'*--verbose[Set verbosity]' \
 '--mock[Run with a mock rpc client]' \
 '-y[Don'\''t ask for confirmation]' \
 '--yes[Don'\''t ask for confirmation]' \
