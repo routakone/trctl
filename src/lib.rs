@@ -263,8 +263,12 @@ impl<C: TorrentCli, V: View> Trmv<C, V> {
 
                 let mut hsh_owned;
                 if hsh_tmp.len() != 40 {
-                    let b32 = base32::decode(base32::Alphabet::Rfc4648 { padding: false }, hsh_tmp)
-                        .ok_or_else(|| anyhow!("Invalid hash"))?;
+                    // the decoder knows only the upper case letters
+                    let b32 = base32::decode(
+                        base32::Alphabet::Rfc4648 { padding: false },
+                        &hsh_tmp.to_ascii_uppercase(),
+                    )
+                    .ok_or_else(|| anyhow!("Invalid hash"))?;
                     hsh_owned = hex::encode(b32);
                     hsh_tmp = &hsh_owned;
                 }
@@ -747,7 +751,13 @@ mod tests {
     }
 
     fn add_magnet(trmv: &mut Trmv<MockRequest, MockCon>) -> String {
-        let url = "magnet:?xt=urn:btih:abed48adeb5e396f54a7089cbe6c1f2bc1b0dbc8&dn=foo";
+        add_url(
+            trmv,
+            "magnet:?xt=urn:btih:abed48adeb5e396f54a7089cbe6c1f2bc1b0dbc8&dn=foo",
+        )
+    }
+
+    fn add_url(trmv: &mut Trmv<MockRequest, MockCon>, url: &str) -> String {
         trmv.add(&AddArgs {
             location: &TorrentLoc::Url(Url::parse(url).unwrap()),
             dldir: None,
@@ -765,6 +775,22 @@ mod tests {
             out.contains("-- Torrent added (full T5.0G F45.0G): added.pdf\n"),
             "{out}"
         );
+    }
+
+    #[test]
+    fn mock_add_base32() {
+        for hsh in [
+            "VPWURLPLLY4W6VFHBCOL43A7FPA3BW6I",
+            "vpwurlplly4w6vfhbcol43a7fpa3bw6i",
+        ] {
+            let mut trmv = new_mock_trmv();
+            trmv.view.log.level = log::LevelFilter::Debug;
+            let out = add_url(&mut trmv, &format!("magnet:?xt=urn:btih:{hsh}&dn=foo"));
+            assert!(
+                out.contains("/mydldir/abed48adeb5e396f54a7089cbe6c1f2bc1b0dbc8\n"),
+                "{out}"
+            );
+        }
     }
 
     #[test]
