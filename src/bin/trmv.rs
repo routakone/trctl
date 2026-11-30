@@ -2,7 +2,7 @@ use clap::Parser;
 use std::path::PathBuf;
 use trctl::client::SyncRequest;
 use trctl::config::{Builder, Config};
-use trctl::console::{Logger,View as _};
+use trctl::console::{Dbus, Logger, Notifier, View as _};
 use tracing::{event, span, Level};
 use trctl::errors::*;
 use trctl::AddArgs;
@@ -88,7 +88,12 @@ fn run_logged(builder: Builder<SyncRequest>) -> Result<()> {
 }
 
 fn main() -> ! {
-    let cfg = Config::load(CONFIG_NAME).expect("could not load config");
+    let cfg = match Config::load(CONFIG_NAME) {
+        Ok(cfg) => cfg,
+        // a browser starts us, and there nobody sees a panic
+        Err(err) => Notifier::new(Dbus::new(NAME.to_string(), true), NAME.to_string())
+            .handle_exit(&Err(err)),
+    };
     let builder = cfg.builder(CONFIG_NAME);
 
     let mut log = builder.new_notifier_dbus(NAME.to_string());
