@@ -50,6 +50,11 @@ A transmission daemon torrent client
     - `torrents` for the torrent files of the moved torrents, unless `copydir`
       names another directory for them
 
+  Give them the setgid bit (`install -d -m 2770 -g torrent <dir>`) unless
+  `torrent` is the primary group of everyone who moves torrents: a lock file
+  belongs to the group of the one who made it, and the others have to open it
+  too.
+
 ## Developing
 
 Generate completion file with:
