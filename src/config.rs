@@ -16,7 +16,7 @@ use termcolor::WriteColor;
 use toml::Value;
 use transmission_rpc::types::BasicAuth;
 use transmission_rpc::TransClient;
-use url::Url;
+use url::{Host, Url};
 
 pub fn option_explicit_none<'de, T, D>(deserializer: D) -> std::result::Result<Option<T>, D::Error>
 where
@@ -255,13 +255,12 @@ impl<C: TorrentCli> Builder<C> {
         if force_not_remote {
             return false;
         }
-        let host = url.host_str();
-        if let Some(h) = host {
-            if h.starts_with("127.") || h == "localhost" || h == "::1" {
-                return false;
-            }
+        match url.host() {
+            Some(Host::Domain(name)) => name != "localhost",
+            Some(Host::Ipv4(addr)) => !addr.is_loopback(),
+            Some(Host::Ipv6(addr)) => !addr.is_loopback(),
+            None => true,
         }
-        true
     }
 
     pub fn new_trctl_input<IO: WriteColor, I: ReadLine>(
@@ -361,6 +360,21 @@ impl<C: TorrentCli> Builder<C> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn is_remote() {
+        let remote = |url: &str, force| {
+            Builder::<MockRequest>::is_remote(&Url::parse(url).unwrap(), force)
+        };
+        assert!(!remote("http://127.0.0.1:9091/transmission/rpc", false));
+        assert!(!remote("http://127.1.2.3:9091/transmission/rpc", false));
+        assert!(!remote("http://[::1]:9091/transmission/rpc", false));
+        assert!(!remote("http://localhost:9091/transmission/rpc", false));
+        assert!(remote("http://127.example.org:9091/transmission/rpc", false));
+        assert!(remote("http://192.168.1.2:9091/transmission/rpc", false));
+        assert!(remote("http://[2001:db8::1]:9091/transmission/rpc", false));
+        assert!(!remote("http://192.168.1.2:9091/transmission/rpc", true));
+    }
 
     #[test]
     fn new_config_is_private() {
