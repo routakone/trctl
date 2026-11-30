@@ -217,6 +217,13 @@ fn run<C: TorrentCli>(
             CliSub::GenTorrents(mut args) => {
                 //println!("{:?}", args.strs);
                 let mut client = builder.new_client()?;
+                // The word that is being completed can be empty, and so far it has matched
+                // everything.
+                if args.and {
+                    args.strs.retain(|s| !s.is_empty());
+                } else if args.strs.iter().any(String::is_empty) {
+                    args.strs.clear();
+                }
                 // to allow match the latest one easily
                 args.reverse = true;
                 args.sort = Some(Sort::Id);

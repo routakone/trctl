@@ -298,6 +298,11 @@ pub struct TorrentFilter<'a> {
 
 impl<'x> TorrentFilter<'x> {
     pub fn new(dldirs: &'x [PathBuf], qcmd: &'x QueryCmd) -> Result<Self> {
+        // It would match every torrent, which nobody asks for with an empty word.
+        if qcmd.strs.iter().chain(&qcmd.trackers).any(String::is_empty) {
+            bail!("An empty query string");
+        }
+
         let strs = qcmd
             .strs
             .iter()
@@ -866,6 +871,20 @@ mod tests {
         assert!(!matches(&tor, &[one, "three"], true, true));
         tor.trackers = None;
         assert!(!matches(&tor, &["one"], false, false));
+    }
+
+    #[test]
+    fn filter_empty_string() {
+        let builder = Config::get("tester");
+        let mut qcmd = QueryCmd {
+            strs: vec!["name".to_string(), String::new()],
+            ..QueryCmd::default()
+        };
+        assert!(builder.new_filter(&qcmd).is_err());
+        qcmd.strs.pop();
+        assert!(builder.new_filter(&qcmd).is_ok());
+        qcmd.trackers = vec![String::new()];
+        assert!(builder.new_filter(&qcmd).is_err());
     }
 
     #[test]
