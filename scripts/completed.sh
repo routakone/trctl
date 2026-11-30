@@ -20,9 +20,9 @@ checkstatus() {
   fi
 }
 
+# Mails the name of the torrent with the subject $1.
 notify() {
-  local subject msg
-  subject="Torrent completed"
+  local subject="$1" msg
   msg=$name
   if [ -z "${mailuser:-}" ]; then
     return 0
@@ -64,16 +64,18 @@ for dst in "${destinations[@]}"; do
   fi
 done
 
-notify
-
 err=0
 for dst in "${destinations[@]}"; do
     err=0
     trctl --config "$cfgpath" --yes mv --hsh "$hsh" --destination "$dst" || err=$?
-    if [ $err = 3 ]; then
-        log warn "Not enough space in $dst"
-        continue
-    fi
-    exit $err
+    [ $err = 3 ] || break
+    log warn "Not enough space in $dst"
 done
+
+# Only after the move, so that a mail that cannot be sent does not stop it.
+if [ $err = 0 ]; then
+    notify "Torrent completed" || log warn "could not send the mail"
+else
+    notify "Torrent completed but not moved" || log warn "could not send the mail"
+fi
 exit $err
