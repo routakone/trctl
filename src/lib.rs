@@ -95,7 +95,14 @@ impl<C: TorrentCli, V: View> Trmv<C, V> {
             })?;
         let free_space = f.size_bytes;
 
-        let torrents = self.client.torrent_get(None, None)?;
+        let fields = vec![
+            TorrentGetField::DownloadDir,
+            TorrentGetField::Files,
+            TorrentGetField::Name,
+            TorrentGetField::Status,
+            TorrentGetField::Wanted,
+        ];
+        let torrents = self.client.torrent_get(Some(fields), None)?;
         let mut total_size = 0;
         let mut safe_space = free_space;
         for t in torrents {

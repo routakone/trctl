@@ -217,7 +217,6 @@ fn run<C: TorrentCli>(
                 // to allow match the latest one easily
                 args.reverse = true;
                 args.sort = Some(Sort::Id);
-                // TODO required fields
                 let torrents = match client.torrent_query_sort(None, &args) {
                     Ok(torrents) => torrents,
                     Err(err) => {

@@ -177,6 +177,31 @@ impl Default for Sort {
     }
 }
 
+/// What the queries, their filters, the listing and the actions read of a torrent. All the
+/// fields would bring the pieces, the peers and the files of every torrent with them.
+pub const QUERY_FIELDS: &[TorrentGetField] = &[
+    TorrentGetField::DownloadDir,
+    TorrentGetField::Error,
+    TorrentGetField::ErrorString,
+    TorrentGetField::Eta,
+    TorrentGetField::HashString,
+    TorrentGetField::Id,
+    TorrentGetField::IsFinished,
+    TorrentGetField::LeftUntilDone,
+    TorrentGetField::Name,
+    TorrentGetField::PeersGettingFromUs,
+    TorrentGetField::PeersSendingToUs,
+    TorrentGetField::PercentDone,
+    TorrentGetField::RateDownload,
+    TorrentGetField::RateUpload,
+    TorrentGetField::RecheckProgress,
+    TorrentGetField::SizeWhenDone,
+    TorrentGetField::Status,
+    TorrentGetField::TorrentFile,
+    TorrentGetField::Trackers,
+    TorrentGetField::UploadRatio,
+];
+
 impl<T: TorrentCli> Client<T> {
     fn sort_maybe_reverse<K: Ord, F>(torrents: &mut [Torrent], mut f: F, reverse: bool)
     where
@@ -219,7 +244,8 @@ impl<T: TorrentCli> Client<T> {
         }
     }
 
-    // Note that filtering might not work if correct fields are not selected
+    // Note that filtering might not work if correct fields are not selected. Without any it
+    // is QUERY_FIELDS.
     pub fn torrent_query_sort(
         &mut self,
         fields: Option<Vec<TorrentGetField>>,
@@ -233,7 +259,8 @@ impl<T: TorrentCli> Client<T> {
         Ok(filtered)
     }
 
-    /// The torrents the ids and the hashes of the query name, or all without any
+    /// The torrents the ids and the hashes of the query name, or all without any. Without
+    /// fields they come with `QUERY_FIELDS`.
     pub(crate) fn do_torrent_query(
         &mut self,
         fields: Option<Vec<TorrentGetField>>,
@@ -247,7 +274,8 @@ impl<T: TorrentCli> Client<T> {
             v.extend(qcmd.hsh.iter().map(|i| Id::Hash(i.to_string())));
             Some(v)
         };
-        self.torrent_get(fields, ids)
+        let fields = fields.unwrap_or_else(|| QUERY_FIELDS.to_vec());
+        self.torrent_get(Some(fields), ids)
     }
 
     pub fn torrent_query<'x>(
