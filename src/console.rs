@@ -718,7 +718,10 @@ impl<O: WriteColor> Logger for StdLog<O> {
                 writeln!(self.err, "{args}")?;
                 self.err.flush()?;
             }
-            _ => panic!("todo"),
+            log::Level::Debug | log::Level::Trace => {
+                writeln!(self.err, "-d {args}")?;
+                self.err.flush()?;
+            }
         }
         Ok(())
     }
@@ -945,6 +948,16 @@ impl<O: WriteColor, I: ReadLine> Console<O, I> {
 pub mod tests {
     use super::*;
     //use pretty_assertions::assert_eq;
+
+    #[test]
+    fn log_debug() {
+        let mut log = imps::tests::MockView::default();
+        print_debug!(&mut log, "hidden").unwrap();
+        log.level = log::LevelFilter::Debug;
+        print_debug!(&mut log, "shown").unwrap();
+        assert_eq!(log.to_string().unwrap(), "-d shown\n");
+    }
+
     #[test]
     #[ignore]
     fn testmail() -> crate::errors::Result<()> {
