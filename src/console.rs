@@ -136,74 +136,6 @@ pub mod imps {
     }
 }
 
-pub struct Unprivileged {
-    pub hostname: String,
-    pub from: String,
-    pub to: String,
-    pub name: String,
-}
-
-impl Unprivileged {
-    pub fn new(touser: &str, name: String) -> Result<Self> {
-        let hoststring = hostname::get()?;
-        let fromuserstring = whoami::username_os();
-        let fromuser = fromuserstring
-            .to_str()
-            .ok_or_else(|| anyhow!("weird username"))?;
-        let hostname = hoststring.to_str().unwrap_or("localhost").to_string();
-        let from = format!("{fromuser}@{hostname}.localdomain");
-        let to = format!("{touser}@{hostname}.localdomain");
-        Ok(Self {
-            hostname,
-            from,
-            to,
-            name,
-        })
-    }
-}
-
-impl NotifyView for Unprivileged {
-    fn notify(&self, urgency: Urgency, subject: &str, msg: Option<&str>) -> Result<()> {
-        use lettre::transport::sendmail::SendmailTransport;
-        use lettre::Message;
-        use lettre::Transport;
-
-        let prio = match urgency {
-            Urgency::Low => "low",
-            Urgency::Normal => "normal",
-            Urgency::Critical => "critical",
-        };
-
-        let email = Message::builder()
-            .from(self.from.parse()?)
-            .to(self.to.parse()?)
-            .subject(format!("{prio}: {subject}"))
-            .body(String::from(msg.unwrap_or("<nomsg>")))?;
-
-        let mailer = SendmailTransport::new();
-        mailer.send(&email)?;
-        Ok(())
-    }
-
-    fn ask_retry(&mut self, _err: &anyhow::Error) -> Result<bool> {
-        unimplemented!();
-    }
-
-    fn ask_existing(&mut self, torrent: &[u8], modified: u64) -> Result<bool> {
-        use native_dialog::{MessageDialog, MessageType};
-        let msg = format!(
-            "Download again:\n{}\nmodified: {}",
-            &String::from_utf8_lossy(torrent),
-            strftime(modified)?,
-        );
-        let dialog = MessageDialog::new()
-            .set_title(&self.name)
-            .set_text(&msg)
-            .set_type(MessageType::Info);
-        Ok(dialog.show_confirm()?)
-    }
-}
-
 pub struct Dbus {
     pub name: String,
     pub icon: String,
@@ -956,28 +888,5 @@ pub mod tests {
         log.level = log::LevelFilter::Debug;
         print_debug!(&mut log, "shown").unwrap();
         assert_eq!(log.to_string().unwrap(), "-d shown\n");
-    }
-
-    #[test]
-    #[ignore]
-    fn testmail() -> crate::errors::Result<()> {
-        Unprivileged::new("hellouser", "itsme".into())?.notify(
-            Urgency::Critical,
-            "Torrent completed",
-            Some("hello world me"),
-        )?;
-        Ok(())
-    }
-
-    use native_dialog::{MessageDialog, MessageType};
-    #[test]
-    #[ignore]
-    fn dialog() {
-        let dialog = MessageDialog::new()
-            .set_title("Hello")
-            .set_text("How are you?")
-            .set_type(MessageType::Info);
-        let res = dialog.show_confirm().unwrap();
-        assert!(res);
     }
 }

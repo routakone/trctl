@@ -16,13 +16,11 @@ exclude = [
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
-faccess = { version = "0.2.3" }
 transmission-rpc = { version = "0.5.0" }
 tokio = { version = "1.15" }
 clap = { version = "4", features = ["derive", "cargo"]}
 clap_complete = "4"
 serde = { version = "1.0.132" }
-serde_json = { version = "1.0" }
 confy = { version = "0.6.1" }
 anyhow = { version = "1.0.52" }
 url = { version = "2.2.2", features = ["serde"] }
@@ -35,11 +33,7 @@ log = { version = "0.4.14" }
 magnet-uri = { version = "0.2" }
 hex = { version = "0.4.3" }
 base32 = { version = "0.5" }
-lettre = { version = "0.11.10", features = ["sendmail-transport"] }
-hostname = "0.4.0"
-whoami = "1.2.1"
 regex = "1.5.4"
-native-dialog = "0.7"
 notify-rust = { version = "4.5.5" }
 byte-unit = { version = "5.0", features = ["std", "serde", "byte"], default-features = false }
 toml = "0.8.19"

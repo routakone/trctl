@@ -3,7 +3,6 @@ use std::path::PathBuf;
 use trctl::client::SyncRequest;
 use trctl::config::{Builder, Config};
 use trctl::console::{Logger,View as _};
-//use trctl::console::Unprivileged;
 use tracing::{event, span, Level};
 use trctl::errors::*;
 use trctl::AddArgs;

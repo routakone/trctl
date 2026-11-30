@@ -1,9 +1,7 @@
 use crate::client::{Client, MockRequest, QueryCmd, SyncRequest, TorrentCli, TorrentFilter};
 #[cfg(test)]
 use crate::console::imps::tests::{MockCon, MockReader, MockView};
-use crate::console::{
-    Console, Dbus, DefCon, DefLog, Notifier, ReadLine, StdLog, Unprivileged, View,
-};
+use crate::console::{Console, Dbus, DefCon, DefLog, Notifier, ReadLine, StdLog, View};
 #[cfg(feature = "sqlite")]
 use crate::db::DBSqlite;
 use crate::errors::*;
@@ -214,14 +212,6 @@ impl<C: TorrentCli> Builder<C> {
 
     pub fn set_cli_opts(&mut self, opts: BuilderOpts) {
         self.interactive = opts.interactive;
-    }
-
-    pub fn new_notifier_email(&self, name: String) -> Result<Notifier<Unprivileged>> {
-        let touser = std::env::var("TRMV_NOTIFYADDR").context("no TRMV_NOTIFYADDR set")?;
-        Ok(Notifier::new(
-            Unprivileged::new(&touser, name.clone())?,
-            name,
-        ))
     }
 
     pub fn default_client(&self) -> Result<SyncRequest> {
