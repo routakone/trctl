@@ -359,6 +359,12 @@ fn magnet_hash(hsh: &str) -> Option<String> {
     None
 }
 
+/// Whether the daemon has stopped writing the files of the torrent.
+fn can_be_copied(tor: &Torrent) -> bool {
+    let complete = tor.left_until_done == Some(0) && tor.size_when_done.is_some_and(|s| s != 0);
+    complete || tor.status == Some(TorrentStatus::Stopped)
+}
+
 // pub so that https://rust-embedded.github.io/book/design-patterns/hal/interoperability.html
 #[derive(Debug)]
 pub struct Trctl<T, C> {
@@ -651,6 +657,17 @@ impl<T: TorrentCli, O: WriteColor, I: ReadLine> Trctl<T, Console<O, I>> {
         let mut errors = 0;
         for i in selected {
             let tor = &filtered[i];
+            // The files are copied and the copy is told to the daemon: what it writes
+            // meanwhile would be lost.
+            if !can_be_copied(tor) {
+                errors += 1;
+                print_warn!(
+                    self.console.log(),
+                    "not moving {}: it is not complete. Stop it first",
+                    tor.name.as_deref().unwrap_or("missing")
+                )?;
+                continue;
+            }
             print_info!(
                 self.console.log(),
                 "mv {}",
@@ -860,6 +877,25 @@ mod tests {
                 "{out}"
             );
         }
+    }
+
+    #[test]
+    fn copied_when_not_written() {
+        let mut tor = client::new_torrent();
+        assert!(!can_be_copied(&tor));
+        tor.status = Some(TorrentStatus::Downloading);
+        tor.size_when_done = Some(10);
+        tor.left_until_done = Some(5);
+        assert!(!can_be_copied(&tor));
+        tor.status = Some(TorrentStatus::Stopped);
+        assert!(can_be_copied(&tor));
+        tor.status = Some(TorrentStatus::Seeding);
+        tor.left_until_done = Some(0);
+        assert!(can_be_copied(&tor));
+        // a magnet link the metadata of which has not arrived
+        tor.status = Some(TorrentStatus::Downloading);
+        tor.size_when_done = Some(0);
+        assert!(!can_be_copied(&tor));
     }
 
     #[test]
