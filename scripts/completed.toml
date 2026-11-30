@@ -8,7 +8,6 @@ verify = false
 dldirs = ["/var/cache/torrents/dl"]
 ask_existing = true
 copydir = "none"
-quota_per_dldir = "100 GiB"
 free_space_per_dldir = "100 GiB"
 dst_free_space_to_leave = "40 GiB"
 color = "none"

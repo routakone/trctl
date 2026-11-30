@@ -63,7 +63,6 @@ pub struct Trmv<C: TorrentCli, V: View> {
     pub copydir: Option<PathBuf>,
     pub base_dir: PathBuf,
     pub dldirs: Vec<PathBuf>,
-    pub quota: u64,
     pub safe_space: u64,
     #[cfg(feature = "sqlite")]
     pub db: DBSqlite,

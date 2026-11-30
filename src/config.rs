@@ -48,9 +48,6 @@ where
 #[serde(default)]
 #[allow(clippy::struct_excessive_bools)]
 pub struct Config {
-    #[serde(serialize_with = "option_explicit_serialize")]
-    #[serde(deserialize_with = "option_explicit_none")]
-    pub mailuser: Option<String>,
     pub rpc_url: Url,
     #[serde(serialize_with = "option_explicit_serialize")]
     #[serde(deserialize_with = "option_explicit_none")]
@@ -67,7 +64,6 @@ pub struct Config {
     #[serde(serialize_with = "option_explicit_serialize")]
     #[serde(deserialize_with = "option_explicit_none")]
     pub copydir: Option<PathBuf>,
-    pub quota_per_dldir: Byte,
     pub free_space_per_dldir: Byte,
     pub dst_free_space_to_leave: Byte,
     #[serde(serialize_with = "option_explicit_serialize")]
@@ -80,7 +76,6 @@ pub type Def = Builder<SyncRequest>;
 impl Default for Config {
     fn default() -> Self {
         Self {
-            mailuser: None,
             color: None,
             rpc_url: Url::parse("http://127.0.0.1:9091/transmission/rpc").unwrap(),
             rpc_user: None,
@@ -96,7 +91,6 @@ impl Default for Config {
                 .collect(),
             ask_existing: true,
             copydir: None,
-            quota_per_dldir: Byte::parse_str("100GiB", true).expect("Invalid byte"),
             free_space_per_dldir: Byte::parse_str("100GiB", true).expect("Invalid byte"),
             dst_free_space_to_leave: Byte::parse_str("40GiB", true).expect("Invalid byte"),
         }
@@ -330,7 +324,6 @@ impl<C: TorrentCli> Builder<C> {
             copydir: self.cfg.copydir,
             base_dir: self.cfg.base_dir,
             dldirs: self.cfg.dldirs,
-            quota: self.cfg.quota_per_dldir.as_u64(),
             safe_space: self.cfg.free_space_per_dldir.as_u64(),
             #[cfg(feature = "sqlite")]
             db,
