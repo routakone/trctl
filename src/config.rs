@@ -9,6 +9,8 @@ use crate::errors::*;
 use crate::{Trctl, Trmv};
 use byte_unit::Byte;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use std::fs::Permissions;
+use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
 use termcolor::WriteColor;
 use toml::Value;
@@ -102,10 +104,16 @@ impl Default for Config {
 
 impl Config {
     pub fn load(name: &str) -> Result<Self> {
-        confy::load(name, Some("config")).context("Config")
+        Self::load_path(Self::config_path(name)?)
     }
 
     pub fn load_path(path: impl AsRef<Path>) -> Result<Self> {
+        let path = path.as_ref();
+        // The file can hold the rpc password, and confy would create it readable by everyone.
+        if !path.try_exists().context("Config")? {
+            confy::store_path_perms(path, Self::default(), Permissions::from_mode(0o600))
+                .context("Config")?;
+        }
         confy::load_path(path).context("Config")
     }
 
@@ -349,3 +357,24 @@ impl<C: TorrentCli> Builder<C> {
 //    //    }
 //    //    self.console.as_mut().unwrap()
 //    //}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn new_config_is_private() {
+        let dir = std::env::temp_dir().join(format!("trctl-test-{}", std::process::id()));
+        let path = dir.join("sub").join("config.toml");
+        let cfg = Config::load_path(&path).unwrap();
+        assert!(cfg.rpc_pass.is_none());
+        let mode = std::fs::metadata(&path).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o600);
+        // An existing file is read and left as it is.
+        std::fs::set_permissions(&path, Permissions::from_mode(0o640)).unwrap();
+        Config::load_path(&path).unwrap();
+        let mode = std::fs::metadata(&path).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o640);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+}
