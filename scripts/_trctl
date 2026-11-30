@@ -38,6 +38,7 @@ _trctl_query() {
   '--move-aborted[Match completed that are still in dldir]' \
   '--moved[Match files not in dldir]' \
   '--cleanable[Match moved and finished torrents]' \
+  '--and[All the strings and all the trackers have to match instead of one]' \
   '--files[Exact match on torrent name]' \
   '-r[Print in reverse]' \
   '--reverse[Print in reverse]' \
@@ -121,6 +122,7 @@ _arguments "${_arguments_options[@]}" : \
 '--move-aborted[Match completed that are still in dldir]' \
 '--moved[Match files not in dldir]' \
 '--cleanable[Match moved and finished torrents]' \
+'--and[All the strings and all the trackers have to match instead of one]' \
 '--files[Exact match on torrent name]' \
 '-r[Print in reverse]' \
 '--reverse[Print in reverse]' \
@@ -152,6 +154,7 @@ _arguments "${_arguments_options[@]}" : \
 '--move-aborted[Match completed that are still in dldir]' \
 '--moved[Match files not in dldir]' \
 '--cleanable[Match moved and finished torrents]' \
+'--and[All the strings and all the trackers have to match instead of one]' \
 '--files[Exact match on torrent name]' \
 '-r[Print in reverse]' \
 '--reverse[Print in reverse]' \
