@@ -38,6 +38,17 @@ A transmission daemon torrent client
   `/etc/trctl/completed.toml` for the torrent completion script.
 - Configure transmission to use the provided completion script `/usr/lib/trctl/completed.sh`
 - Transmission daemon and the client used should use the `torrent` group created.
+  `/etc/trctl/completed.toml` can hold the rpc password and is readable only
+  through that group.
+- List the directories the completion script moves the torrents to in
+  `/etc/trctl/completed.conf`. The next one is tried when one is too full. The
+  user to mail when a torrent completes is set there too.
+- Create the directories the move expects under the `base_dir` of the
+  configuration (`/var/cache/torrents` by default), writable by the `torrent`
+  group:
+    - `locks` for the lock files
+    - `torrents` for the torrent files of the moved torrents, unless `copydir`
+      names another directory for them
 
 ## Developing
 
