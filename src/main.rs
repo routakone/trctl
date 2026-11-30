@@ -130,23 +130,18 @@ fn run<C: TorrentCli>(
                 existing,
             } => {
                 let mut t = builder.new_trmv(log)?;
-                let mut errors = 0;
                 for p in path {
                     if let Err(err) = t.add(&AddArgs {
                         location: &TorrentLoc::Path(p),
                         dldir: dldir.as_ref(),
                         use_existing: existing,
                     }) {
-                        if err.downcast_ref::<NothingToDo>().is_some() {
-                            t.view.log.print_result(&Err(err)).context("log")?;
-                            errors += 1;
-                        } else {
+                        // one that was declined is no error
+                        if err.downcast_ref::<NothingToDo>().is_none() {
                             return Err(err);
                         }
+                        t.view.log.print_result(&Err(err)).context("log")?;
                     }
-                }
-                if errors > 0 {
-                    bail!(Multiple(errors))
                 }
                 Ok(())
             }
@@ -156,23 +151,18 @@ fn run<C: TorrentCli>(
                 existing,
             } => {
                 let mut t = builder.new_trmv(log)?;
-                let mut errors = 0;
                 for u in url {
                     if let Err(err) = t.add(&AddArgs {
                         location: &TorrentLoc::Url(u),
                         dldir: dldir.as_ref(),
                         use_existing: existing,
                     }) {
-                        if err.downcast_ref::<NothingToDo>().is_some() {
-                            t.view.log.print_result(&Err(err)).context("log")?;
-                            errors += 1;
-                        } else {
+                        // one that was declined is no error
+                        if err.downcast_ref::<NothingToDo>().is_none() {
                             return Err(err);
                         }
+                        t.view.log.print_result(&Err(err)).context("log")?;
                     }
-                }
-                if errors > 0 {
-                    bail!(Multiple(errors))
                 }
                 Ok(())
             }
