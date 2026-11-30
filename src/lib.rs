@@ -667,11 +667,11 @@ impl<T: TorrentCli, O: WriteColor, I: ReadLine> Trctl<T, Console<O, I>> {
                 print_warn!(self.console.log(), "move: {:?}", status)?;
             }
         }
-        if errors > 1 {
-            bail!(Multiple(errors))
-        }
-        if let Some(3) = last_error {
+        if errors == 1 && last_error == Some(3) {
             bail!(NotEnoughSpace)
+        }
+        if errors > 0 {
+            bail!(Multiple(errors))
         }
         Ok(())
     }
