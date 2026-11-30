@@ -55,6 +55,15 @@ done
 if [ "$logged" = 0 ]; then
   exec systemd-cat -p notice -t completed --level-prefix=yes sh "$0" "$@" --systemd --logged
 fi
+
+# A torrent that already is in one of the destinations stays there.
+for dst in "${destinations[@]}"; do
+  if [ "${TR_TORRENT_DIR:-}" -ef "$dst" ] || [ "${TR_TORRENT_DIR:-}" -ef "$dst/$hsh" ]; then
+    log notice "already in $dst: $name"
+    exit 0
+  fi
+done
+
 notify
 
 err=0

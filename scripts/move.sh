@@ -58,6 +58,13 @@ trap checkstatus 0
 # some of these needs to be able to cd to current dir
 cd /
 umask 007
+
+# Moving the torrent onto itself would copy nothing and then remove it.
+if [ "$basedir" -ef "$destdir" ] || [ "$basedir" -ef "$destdir/$hsh" ]; then
+  log notice "already in ${destdir#"$torrentroot"}: $name"
+  exit 0
+fi
+
 # no permission when resuming otherwise... but might not have finished
 copytorrent
 
