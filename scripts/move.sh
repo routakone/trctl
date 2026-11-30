@@ -104,32 +104,56 @@ if [ ! -e "$basepath" ]; then
 fi
 
 
-size=$(du -B1 -s -- "$basepath" | cut -d'	' -f1)
-freespace=$(df -B1 --output=avail -- "$destdir" | tail -1)
-if [ "$freespace" -le "$((size + freespacetoleave))" ] && [ "$force" != 1 ]; then
-  log warn "not enough space in ${destdir#"$torrentroot"/} for ${basepath#"$torrentroot"/}"
-  errok=1
-  exit 3
-fi
-
-
-touch -- "$destdir/$hsh.incomplete"
-
 origdestdir=$destdir
 destdir=$destdir/$hsh
-if [ ! -d "$destdir" ]; then
-  mkdir -- "$destdir"
-  sync -- "$origdestdir"
+marker=$origdestdir/$hsh.incomplete
+
+# A move that was interrupted after it gave the torrent its name in the
+# destination had written that to the marker. The copy there is complete then,
+# and ours: the name was free when the marker was written, and a torrent that
+# came later found it taken.
+copied=0
+if [ "$(cat -- "$marker" 2>/dev/null)" = named ] && [ ! -e "$destdir/$name" ] \
+    && [ -e "$origdestdir/$name" ]; then
+  copied=1
 fi
 
-#nice -n 19 ionice -c idle cp -a --no-preserve=mode --reflink=auto -t "$destdir" -- "$basepath"
-#nice -n 10 cp -a --no-preserve=mode --reflink=auto -t "$destdir" -- "$basepath"
-nice -n 10 rsync -a --append -- "$basepath" "$destdir"/
-
-if [ ! -e "$origdestdir/${name}" ]; then
-  mv -t "$origdestdir" -- "$destdir/$name"
-  rmdir -- "$destdir"
+if [ $copied = 1 ]; then
+  log notice "continuing the move of $name"
+  [ ! -d "$destdir" ] || rmdir -- "$destdir"
   destdir=$origdestdir
+else
+  size=$(du -B1 -s -- "$basepath" | cut -d'	' -f1)
+  # what an interrupted copy has brought already needs no more space
+  if [ -e "$destdir/$name" ]; then
+    have=$(du -B1 -s -- "$destdir/$name" | cut -d'	' -f1)
+    size=$((size > have ? size - have : 0))
+  fi
+  freespace=$(df -B1 --output=avail -- "$origdestdir" | tail -1)
+  if [ "$freespace" -le "$((size + freespacetoleave))" ] && [ "$force" != 1 ]; then
+    log warn "not enough space in ${origdestdir#"$torrentroot"/} for ${basepath#"$torrentroot"/}"
+    errok=1
+    exit 3
+  fi
+
+  : > "$marker"
+
+  if [ ! -d "$destdir" ]; then
+    mkdir -- "$destdir"
+    sync -- "$origdestdir"
+  fi
+
+  #nice -n 19 ionice -c idle cp -a --no-preserve=mode --reflink=auto -t "$destdir" -- "$basepath"
+  #nice -n 10 cp -a --no-preserve=mode --reflink=auto -t "$destdir" -- "$basepath"
+  nice -n 10 rsync -a --append -- "$basepath" "$destdir"/
+
+  if [ ! -e "$origdestdir/${name}" ]; then
+    echo named > "$marker"
+    sync -- "$marker"
+    mv -t "$origdestdir" -- "$destdir/$name"
+    rmdir -- "$destdir"
+    destdir=$origdestdir
+  fi
 fi
 
 find -- "$destdir/${name}" -exec sync -- '{}' \+
@@ -171,4 +195,4 @@ else
   sync -- "${basedir}"
 fi
 
-rm -- "$origdestdir/$hsh.incomplete"
+rm -- "$marker"
