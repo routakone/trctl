@@ -76,9 +76,12 @@ fi
 dstdevid=$(stat -c %d -- "$destdir")
 dstlockfile=$lockfiles/$dstdevid
 # only one concurrent move per destdir so that we can more correctly calculate freespace
-exec 9>"$dstlockfile"
-if ! flock 9; then
-  error "cannot acquire dstlock for ${dstlockfile#"$torrentroot"} (${basepath#"$torrentroot"} $hsh ${destdir#"$torrentroot"})"
+# A second descriptor to the lock file we already hold would wait for itself.
+if [ "$dstlockfile" != "$srclockfile" ]; then
+  exec 9>"$dstlockfile"
+  if ! flock 9; then
+    error "cannot acquire dstlock for ${dstlockfile#"$torrentroot"} (${basepath#"$torrentroot"} $hsh ${destdir#"$torrentroot"})"
+  fi
 fi
 
 
