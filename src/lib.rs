@@ -650,6 +650,9 @@ impl<T: TorrentCli, O: WriteColor, I: ReadLine> Trctl<T, Console<O, I>> {
             bail!("Cannot mv files in a remote host");
         }
 
+        // move.sh does not run in our directory
+        let destination = std::path::absolute(destination).context("destination")?;
+
         let filtered: Vec<Torrent> = self.client.torrent_query_sort(None, qcmd)?;
         let selected = Self::selectids(&mut self.console, &filtered, None, self.interactive)?;
 
@@ -712,7 +715,7 @@ impl<T: TorrentCli, O: WriteColor, I: ReadLine> Trctl<T, Console<O, I>> {
                     .as_ref()
                     .ok_or_else(|| anyhow!("torrent hash missing"))?,
             );
-            p.env("TR_TORRENT_DESTINATION", destination);
+            p.env("TR_TORRENT_DESTINATION", &destination);
             // without it move.sh keeps the torrent files in <base_dir>/torrents
             match self.copydir {
                 Some(ref copydir) => p.env("TR_COPYDIR", copydir),
