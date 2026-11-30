@@ -24,7 +24,7 @@ serde = { version = "1.0.132" }
 confy = { version = "0.6.1" }
 anyhow = { version = "1.0.52" }
 url = { version = "2.2.2", features = ["serde"] }
-base64 = { version = "0.22" }
+base64 = { version = "0.23" }
 # mockall = { version = "*" }
 bendy = { version = "0.3.3" }
 sha1 = { version = "0.10.6" }
