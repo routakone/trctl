@@ -629,7 +629,7 @@ impl<O: WriteColor> Logger for StdLog<O> {
             log::Level::Info => {
                 self.out
                     .set_color(ColorSpec::new().set_fg(Some(Color::Green)))?;
-                write!(self.out, "{:indent$}", "-- ", indent = self.indent)?;
+                write!(self.out, "{:indent$}-- ", "", indent = self.indent)?;
                 self.out.reset()?;
                 writeln!(self.out, "{args}")?;
                 self.out.flush()?;
@@ -880,6 +880,16 @@ impl<O: WriteColor, I: ReadLine> Console<O, I> {
 pub mod tests {
     use super::*;
     //use pretty_assertions::assert_eq;
+
+    #[test]
+    fn log_indent() {
+        let mut log = imps::tests::MockView::default();
+        log.add_indent();
+        print_info!(&mut log, "in").unwrap();
+        log.pop_indent();
+        print_info!(&mut log, "out").unwrap();
+        assert_eq!(log.to_string().unwrap(), "    -- in\n-- out\n");
+    }
 
     #[test]
     fn log_debug() {
