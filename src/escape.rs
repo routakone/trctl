@@ -3,7 +3,7 @@ use std::borrow::Cow;
 
 pub fn zsh(input: &'_ str) -> Cow<'_, str> {
     // Iterate through the characters, checking if each one needs escaping
-    for (i, ch) in input.chars().enumerate() {
+    for (i, ch) in input.char_indices() {
         if zsh_escape_char(ch).is_some() {
             // At least one char needs escaping, so we need to return a brand
             // new `String` rather than the original
@@ -43,5 +43,22 @@ fn zsh_escape_char(ch: char) -> Option<&'static str> {
     match ch {
         ':' => Some("\\:"),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::zsh;
+    use std::borrow::Cow;
+
+    #[test]
+    fn nothing_to_escape() {
+        assert!(matches!(zsh("ääkkönen"), Cow::Borrowed("ääkkönen")));
+    }
+
+    #[test]
+    fn colon_after_wide_chars() {
+        assert_eq!(zsh("ä: x"), "ä\\: x");
+        assert_eq!(zsh("abc: ä: x"), "abc\\: ä\\: x");
     }
 }
