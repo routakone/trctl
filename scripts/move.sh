@@ -70,26 +70,37 @@ fi
 copytorrent
 
 
+# also when we are called again after the move is over
+if [ ! -e "$basepath" ]; then
+  error "already moved ${basepath#"$torrentroot"}"
+fi
 srcdevid=$(stat -c %d -- "$basepath")
-srclockfile=$lockfiles/$srcdevid
-exec 8>"$srclockfile"
+dstdevid=$(stat -c %d -- "$destdir")
+
+# One move at a time from a device, and one to it so that we can more correctly
+# calculate freespace. The locks are taken in the same order by everyone, so
+# that two moves in opposite directions do not wait for each other. A device
+# that is both the source and the destination is locked once: a second
+# descriptor to the lock file we already hold would wait for itself.
+firstlock=$lockfiles/$srcdevid
+secondlock=$lockfiles/$dstdevid
+if [ "$dstdevid" -lt "$srcdevid" ]; then
+  firstlock=$lockfiles/$dstdevid
+  secondlock=$lockfiles/$srcdevid
+fi
+exec 8>"$firstlock"
 if ! flock 8; then
-  error "cannot acquire srclock for ${srclockfile#"$torrentroot"} (${basepath#"$torrentroot"} $hsh ${destdir#"$torrentroot"})"
+  error "cannot acquire the lock ${firstlock#"$torrentroot"} (${basepath#"$torrentroot"} $hsh ${destdir#"$torrentroot"})"
+fi
+if [ "$secondlock" != "$firstlock" ]; then
+  exec 9>"$secondlock"
+  if ! flock 9; then
+    error "cannot acquire the lock ${secondlock#"$torrentroot"} (${basepath#"$torrentroot"} $hsh ${destdir#"$torrentroot"})"
+  fi
 fi
 # in case we were called again while a move was already in progress
 if [ ! -e "$basepath" ]; then
   error "already moved ${basepath#"$torrentroot"}"
-fi
-
-dstdevid=$(stat -c %d -- "$destdir")
-dstlockfile=$lockfiles/$dstdevid
-# only one concurrent move per destdir so that we can more correctly calculate freespace
-# A second descriptor to the lock file we already hold would wait for itself.
-if [ "$dstlockfile" != "$srclockfile" ]; then
-  exec 9>"$dstlockfile"
-  if ! flock 9; then
-    error "cannot acquire dstlock for ${dstlockfile#"$torrentroot"} (${basepath#"$torrentroot"} $hsh ${destdir#"$torrentroot"})"
-  fi
 fi
 
 
