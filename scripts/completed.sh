@@ -13,6 +13,12 @@ hsh=$TR_TORRENT_HASH
 
 errok=0
 
+error() {
+  log error "$1"
+  errok=1
+  exit 1
+}
+
 checkstatus() {
   err=$?
   if [ $err != 0 ] && [ $errok = 0 ]; then
