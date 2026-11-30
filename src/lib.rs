@@ -247,34 +247,22 @@ impl<C: TorrentCli, V: View> Trmv<C, V> {
                 if !magnet.is_strictly_valid() {
                     print_warn!(self.view.log(), "Not a strictly valid magnet link")?;
                 }
-                let mut hsh_tmp = magnet
+                // The hash names a directory, so only what is one for certain will do. The
+                // daemon takes the last one it accepts.
+                let hsh = magnet
                     .iter_topics()
-                    .find_map(|h| match h {
-                        magnet_uri::Topic::BitTorrentInfoHash(hs) => Some(hs),
+                    .filter_map(|h| match h {
+                        magnet_uri::Topic::BitTorrentInfoHash(hs) => magnet_hash(hs),
                         _ => None,
                     })
-                    .or_else(|| magnet.info_hash())
+                    .last()
                     .ok_or_else(|| {
-                        anyhow!("Magnet urls without any info hash are not supported")
+                        anyhow!("Magnet urls without a valid info hash are not supported")
                     })?;
 
-                print_debug!(self.view.log(), "Magnet hsh before fixing: {}", &hsh_tmp)
-                    .context("log")?;
+                print_debug!(self.view.log(), "Magnet hsh: {}", &hsh).context("log")?;
 
-                let mut hsh_owned;
-                if hsh_tmp.len() != 40 {
-                    // the decoder knows only the upper case letters
-                    let b32 = base32::decode(
-                        base32::Alphabet::Rfc4648 { padding: false },
-                        &hsh_tmp.to_ascii_uppercase(),
-                    )
-                    .ok_or_else(|| anyhow!("Invalid hash"))?;
-                    hsh_owned = hex::encode(b32);
-                    hsh_tmp = &hsh_owned;
-                }
-                hsh_owned = hsh_tmp.to_lowercase();
-
-                let exists = self.check_existing(&hsh_owned)?;
+                let exists = self.check_existing(&hsh)?;
                 if let Some(time) = exists {
                     if !self
                         .view
@@ -285,7 +273,7 @@ impl<C: TorrentCli, V: View> Trmv<C, V> {
                 }
 
                 let (safe_space, total_size, download_dir) =
-                    self.get_safe_space_and_dldir(dldir, &hsh_owned, use_existing)?;
+                    self.get_safe_space_and_dldir(dldir, &hsh, use_existing)?;
                 // about size as we don't know
                 let would_be_left = safe_space - 5 * 1024 * 1024 * 1024;
                 let would_be_size = total_size + 5 * 1024 * 1024 * 1024;
@@ -299,7 +287,7 @@ impl<C: TorrentCli, V: View> Trmv<C, V> {
                     would_be_left,
                     would_be_size,
                     exists,
-                    &hsh_owned,
+                    &hsh,
                 )?;
             }
         }
@@ -350,6 +338,25 @@ impl<C: TorrentCli, V: View> Trmv<C, V> {
             .first()
             .and_then(|t| Some(t.left_until_done? == 0 && t.size_when_done? != 0)))
     }
+}
+
+/// The info hash of a magnet link in lower case hex, when it is one: 40 hex characters or 32 of
+/// base32.
+fn magnet_hash(hsh: &str) -> Option<String> {
+    if hsh.len() == 40 && hsh.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Some(hsh.to_ascii_lowercase());
+    }
+    if hsh.len() == 32 {
+        // the decoder knows only the upper case letters
+        let bytes = base32::decode(
+            base32::Alphabet::Rfc4648 { padding: false },
+            &hsh.to_ascii_uppercase(),
+        )?;
+        if bytes.len() == 20 {
+            return Some(hex::encode(bytes));
+        }
+    }
+    None
 }
 
 // pub so that https://rust-embedded.github.io/book/design-patterns/hal/interoperability.html
@@ -788,6 +795,68 @@ mod tests {
             let out = add_url(&mut trmv, &format!("magnet:?xt=urn:btih:{hsh}&dn=foo"));
             assert!(
                 out.contains("/mydldir/abed48adeb5e396f54a7089cbe6c1f2bc1b0dbc8\n"),
+                "{out}"
+            );
+        }
+    }
+
+    #[test]
+    fn magnet_hashes() {
+        let hex = "abed48adeb5e396f54a7089cbe6c1f2bc1b0dbc8";
+        assert_eq!(magnet_hash(hex).as_deref(), Some(hex));
+        assert_eq!(magnet_hash(&hex.to_uppercase()).as_deref(), Some(hex));
+        assert_eq!(
+            magnet_hash("vpwurlplly4w6vfhbcol43a7fpa3bw6i").as_deref(),
+            Some(hex)
+        );
+        // as long as a hash, but a path
+        assert_eq!(
+            magnet_hash("/zz/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
+            None
+        );
+        assert_eq!(
+            magnet_hash("../../zz/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
+            None
+        );
+        assert_eq!(
+            magnet_hash("abed48adeb5e396f54a7089cbe6c1f2bc1b0dbcg"),
+            None
+        );
+        assert_eq!(magnet_hash(&hex[..39]), None);
+        assert_eq!(magnet_hash(&format!("{hex}{hex}")), None);
+        assert_eq!(magnet_hash(""), None);
+    }
+
+    #[test]
+    fn mock_add_invalid_hash() {
+        let mut trmv = new_mock_trmv();
+        let url = "magnet:?xt=urn:btih:/zz/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&dn=foo";
+        let err = trmv
+            .add(&AddArgs {
+                location: &TorrentLoc::Url(Url::parse(url).unwrap()),
+                dldir: None,
+                use_existing: false,
+            })
+            .unwrap_err();
+        assert!(err.to_string().contains("valid info hash"), "{err}");
+    }
+
+    #[test]
+    fn mock_add_last_hash() {
+        // the first is skipped as the daemon skips it, and of two the last one is taken
+        let other = "03a4f88adee883a3a135f10042442894af4167f7";
+        for first in ["/zz/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", other] {
+            let mut trmv = new_mock_trmv();
+            trmv.view.log.level = log::LevelFilter::Debug;
+            let out = add_url(
+                &mut trmv,
+                &format!(
+                    "magnet:?xt=urn:btih:{first}&\
+                     xt=urn:btih:abed48adeb5e396f54a7089cbe6c1f2bc1b0dbc8&dn=foo"
+                ),
+            );
+            assert!(
+                out.contains("download_dir: /mydldir/abed48adeb5e396f54a7089cbe6c1f2bc1b0dbc8\n"),
                 "{out}"
             );
         }
