@@ -370,39 +370,26 @@ impl<T: TorrentCli, O: WriteColor, I: ReadLine> Trctl<T, Console<O, I>> {
         if qcmd.files {
             let torrents: Vec<Torrent> =
                 self.client.torrent_get(None, None).context("torrent_get")?;
-            let strs = qcmd.strs;
-            qcmd.strs = Vec::with_capacity(1);
+            let strs = std::mem::take(&mut qcmd.strs);
+            let mut not_found = 0;
             for qst in strs {
                 print_info!(self.console.log(), "{}:", qst).context("log")?;
+                // each name is looked up alone
+                qcmd.strs = vec![qst];
                 self.console.log().add_indent();
-                qcmd.strs.push(qst);
-                let filter = TorrentFilter::new(self.dldirs.as_slice(), &qcmd).context("filter")?;
-                let filtered: Vec<&Torrent> = match filter.filter_torrents(torrents.iter()) {
-                    Err(err) => {
-                        if let Some(NoMatches) = err.downcast_ref::<NoMatches>() {
-                            print_warn!(self.console.log(), "{}", err).context("log")?;
-                            self.console.log().pop_indent();
-                            continue;
-                        }
-                        return Err(err);
-                    }
-                    Ok(filtered_iter) => filtered_iter.collect(),
-                };
-                match Self::selectids(&mut self.console, &filtered, None, self.interactive) {
-                    Ok(selected) => {
-                        // the selection is of the torrents that matched, not of all
-                        self.erase_selected(&selected, &filtered, delete_data)
-                            .context("erase_selected")?;
-                    }
-                    Err(err) => {
-                        if let Some(NothingToDo(msg)) = err.downcast_ref::<NothingToDo>() {
-                            print_warn!(self.console.log(), "{}", msg).context("log")?;
-                        }
-                        return Err(err);
-                    }
-                }
-                qcmd.strs.pop();
+                let res = self.erase_file(&qcmd, &torrents, delete_data);
                 self.console.log().pop_indent();
+                if let Err(err) = res {
+                    if err.downcast_ref::<NoMatches>().is_some() {
+                        not_found += 1;
+                    } else if err.downcast_ref::<NothingToDo>().is_none() {
+                        return Err(err);
+                    }
+                    print_warn!(self.console.log(), "{}", err).context("log")?;
+                }
+            }
+            if not_found > 0 {
+                bail!(Multiple(not_found));
             }
         } else {
             let filtered: Vec<Torrent> = self
@@ -415,6 +402,20 @@ impl<T: TorrentCli, O: WriteColor, I: ReadLine> Trctl<T, Console<O, I>> {
                 .context("erase_selected")?;
         }
         Ok(())
+    }
+
+    fn erase_file(
+        &mut self,
+        qcmd: &QueryCmd,
+        torrents: &[Torrent],
+        delete_data: bool,
+    ) -> Result<()> {
+        let filter = TorrentFilter::new(self.dldirs.as_slice(), qcmd).context("filter")?;
+        let filtered: Vec<&Torrent> = filter.filter_torrents(torrents.iter())?.collect();
+        let selected = Self::selectids(&mut self.console, &filtered, None, self.interactive)?;
+        // the selection is of the torrents that matched, not of all
+        self.erase_selected(&selected, &filtered, delete_data)
+            .context("erase_selected")
     }
 
     //fn select_one<TOR: Borrow<Torrent>>(
@@ -883,7 +884,7 @@ mod tests {
     }
 
     #[test]
-    // TODO
+    #[should_panic(expected = "Had 2 errors")]
     fn mock_erase_multiple_fail() {
         new_mock(|trctl| {
             let mut qcmd = QueryCmd::default();
@@ -891,6 +892,27 @@ mod tests {
             qcmd.strs.push("not found2.pdf".to_string());
             qcmd.files = true;
             trctl.erase(qcmd, false).unwrap();
+        });
+    }
+
+    #[test]
+    fn mock_erase_files_some_fail() {
+        new_mock(|trctl| {
+            let mut qcmd = QueryCmd::default();
+            qcmd.strs.push("not found.pdf".to_string());
+            qcmd.strs.push("testing.pdf".to_string());
+            qcmd.strs.push("testing2.pdf".to_string());
+            qcmd.strs.push("testing3.pdf".to_string());
+            qcmd.files = true;
+            qcmd.and = true;
+            // the second is declined
+            trctl.console.input.input = "y\nn\ny\n".to_string();
+            let err = trctl.erase(qcmd, false).unwrap_err();
+            assert_eq!(err.downcast_ref::<Multiple>().unwrap().0, 1);
+            let out = trctl.console.log.to_string().unwrap();
+            assert!(out.contains("erase: testing.pdf\n"), "{out}");
+            assert!(!out.contains("erase: testing2.pdf\n"), "{out}");
+            assert!(out.contains("erase: testing3.pdf\n"), "{out}");
         });
     }
 
