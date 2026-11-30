@@ -233,7 +233,8 @@ impl<T: TorrentCli> Client<T> {
         Ok(filtered)
     }
 
-    fn do_torrent_query(
+    /// The torrents the ids and the hashes of the query name, or all without any
+    pub(crate) fn do_torrent_query(
         &mut self,
         fields: Option<Vec<TorrentGetField>>,
         qcmd: &QueryCmd,
@@ -615,12 +616,25 @@ impl TorrentCli for MockRequest {
     fn torrent_get(
         &mut self,
         _fields: Option<Vec<TorrentGetField>>,
-        _ids: Option<Vec<Id>>,
+        ids: Option<Vec<Id>>,
     ) -> Result<Vec<Torrent>> {
         if self.fail_rpc {
             bail!("rpc request failed");
         }
-        Ok(self.mock_data.clone())
+        let Some(ids) = ids else {
+            return Ok(self.mock_data.clone());
+        };
+        Ok(self
+            .mock_data
+            .iter()
+            .filter(|tor| {
+                ids.iter().any(|id| match id {
+                    Id::Id(id) => tor.id == Some(*id),
+                    Id::Hash(hsh) => tor.hash_string.as_ref() == Some(hsh),
+                })
+            })
+            .cloned()
+            .collect())
     }
 
     fn torrent_remove(&mut self, _ids: Vec<String>, _delete_local_data: bool) -> Result<()> {

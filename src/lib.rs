@@ -387,8 +387,11 @@ pub enum TorrentLoc {
 impl<T: TorrentCli, O: WriteColor, I: ReadLine> Trctl<T, Console<O, I>> {
     pub fn erase(&mut self, mut qcmd: QueryCmd, delete_data: bool) -> Result<()> {
         if qcmd.files {
-            let torrents: Vec<Torrent> =
-                self.client.torrent_get(None, None).context("torrent_get")?;
+            // --ids and --hsh limit the names too
+            let torrents: Vec<Torrent> = self
+                .client
+                .do_torrent_query(None, &qcmd)
+                .context("torrent_get")?;
             let strs = std::mem::take(&mut qcmd.strs);
             let mut not_found = 0;
             for qst in strs {
@@ -1012,6 +1015,23 @@ mod tests {
             let out = trctl.console.log.to_string().unwrap();
             assert!(out.ends_with("erase: testing3.pdf\n"), "{out}");
         });
+    }
+
+    #[test]
+    fn mock_erase_files_ids() {
+        for (id, erased) in [(3, true), (1, false)] {
+            new_mock(|trctl| {
+                let mut qcmd = QueryCmd::default();
+                qcmd.strs.push("testing3.pdf".to_string());
+                qcmd.files = true;
+                qcmd.ids.push(id);
+                trctl.console.input.input = "y\n".to_string();
+                let res = trctl.erase(qcmd, false);
+                let out = trctl.console.log.to_string().unwrap();
+                assert_eq!(res.is_ok(), erased, "{out}");
+                assert_eq!(out.contains("erase: testing3.pdf\n"), erased, "{out}");
+            });
+        }
     }
 
     #[test]
