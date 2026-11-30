@@ -1,6 +1,10 @@
 use std::path::Path;
 
 fn get_git_version() -> Result<String, Box<dyn std::error::Error>> {
+    // Unpacked from a crate we are no repository, and git would describe one above us.
+    if !Path::new(".git").exists() {
+        return Err("not a git repository".into());
+    }
     if Path::new(".git/HEAD").exists() {
         println!("cargo:rerun-if-changed=.git/HEAD");
         let head = std::fs::read_to_string(".git/HEAD").unwrap();
