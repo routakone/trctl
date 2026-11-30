@@ -244,9 +244,6 @@ impl<C: TorrentCli, V: View> Trmv<C, V> {
                 let magnet = MagnetURI::from_str(url.as_str())
                     .map_err(MagnetURIError)
                     .context("Non magnet urls not supported yet")?;
-                if !magnet.is_strictly_valid() {
-                    print_warn!(self.view.log(), "Not a strictly valid magnet link")?;
-                }
                 // The hash names a directory, so only what is one for certain will do. The
                 // daemon takes the last one it accepts.
                 let hsh = magnet
