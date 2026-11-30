@@ -30,7 +30,9 @@ use transmission_rpc::types::{Torrent, TorrentStatus};
 use url::Url;
 
 use client::TorrentAction;
-use client::{Client, QueryCmd, TorrentAddArgs, TorrentAdded, TorrentCli, TorrentFilter};
+use client::{
+    Client, Id, QueryCmd, TorrentAddArgs, TorrentAdded, TorrentCli, TorrentFilter, TorrentGetField,
+};
 use console::{Action, ConfirmAction, Console, Logger, ReadLine, View};
 #[cfg(feature = "sqlite")]
 use db::DB;
@@ -38,7 +40,10 @@ use errors::*;
 
 pub struct TorrentAddResult {
     pub response: TorrentAdded,
+    /// When the torrent was added or moved before
     pub exists: Option<u64>,
+    /// Whether a torrent the daemon already had is complete
+    pub complete: Option<bool>,
     pub full: bool,
     pub left: i64,
     pub total_size: i64,
@@ -312,18 +317,33 @@ impl<C: TorrentCli, V: View> Trmv<C, V> {
         let response = self.client.torrent_add(add_args)?;
         // TODO don't insert if it was found in the db
         self.db.store(hsh)?;
-        match &response {
-            // TODO check hash returned matches above?
-            TorrentAdded::TorrentAdded { .. } | TorrentAdded::TorrentDuplicate { .. } => {
-                self.view.torrent_add_result(&TorrentAddResult {
-                    response,
-                    exists,
-                    full,
-                    left,
-                    total_size,
-                })
-            }
-        }
+        // TODO check hash returned matches above?
+        let complete = match &response {
+            TorrentAdded::TorrentAdded { .. } => None,
+            // exists tells only that the hash has been seen, so the daemon is asked
+            TorrentAdded::TorrentDuplicate { .. } => self.is_complete(hsh)?,
+        };
+        self.view.torrent_add_result(&TorrentAddResult {
+            response,
+            exists,
+            complete,
+            full,
+            left,
+            total_size,
+        })
+    }
+
+    fn is_complete(&mut self, hsh: &str) -> Result<Option<bool>> {
+        let fields = vec![
+            TorrentGetField::LeftUntilDone,
+            TorrentGetField::SizeWhenDone,
+        ];
+        let torrents = self
+            .client
+            .torrent_get(Some(fields), Some(vec![Id::Hash(hsh.to_string())]))?;
+        Ok(torrents
+            .first()
+            .and_then(|t| Some(t.left_until_done? == 0 && t.size_when_done? != 0)))
     }
 }
 
@@ -682,7 +702,7 @@ mod tests {
     use super::*;
     use crate::client::MockRequest;
     use crate::config::Config;
-    use crate::console::imps::tests::MockCon;
+    use crate::console::imps::tests::{MockCon, MockReader, MockView};
     use crate::console::DefLog;
     use pretty_assertions::assert_eq;
 
@@ -699,6 +719,62 @@ mod tests {
             .unwrap();
         trctl.query(&QueryCmd::default()).unwrap();
         trctl.query(&QueryCmd::default()).unwrap();
+    }
+
+    fn new_mock_trmv() -> Trmv<MockRequest, MockCon> {
+        let mut builder = Config::get_mock();
+        builder.cfg.sqlitedb = false;
+        let view = Console {
+            log: MockView::default(),
+            base_dir: builder.cfg.base_dir.clone(),
+            input: MockReader {
+                input: String::new(),
+                input_pos: 0,
+            },
+            v_ask_existing: true,
+        };
+        builder.new_trmv_view(view).unwrap()
+    }
+
+    fn add_magnet(trmv: &mut Trmv<MockRequest, MockCon>) -> String {
+        let url = "magnet:?xt=urn:btih:abed48adeb5e396f54a7089cbe6c1f2bc1b0dbc8&dn=foo";
+        trmv.add(&AddArgs {
+            location: &TorrentLoc::Url(Url::parse(url).unwrap()),
+            dldir: None,
+            use_existing: false,
+        })
+        .unwrap();
+        trmv.view.log.to_string().unwrap()
+    }
+
+    #[test]
+    fn mock_add() {
+        let mut trmv = new_mock_trmv();
+        let out = add_magnet(&mut trmv);
+        assert!(
+            out.contains("-- Torrent added (full T5.0G F45.0G): added.pdf\n"),
+            "{out}"
+        );
+    }
+
+    #[test]
+    fn mock_add_duplicate() {
+        let mut trmv = new_mock_trmv();
+        trmv.client.imp.duplicate = true;
+        let out = add_magnet(&mut trmv);
+        assert!(
+            out.ends_with("-w Already loaded (completed) (id: 6): added.pdf\n"),
+            "{out}"
+        );
+
+        let mut trmv = new_mock_trmv();
+        trmv.client.imp.duplicate = true;
+        trmv.client.imp.mock_data[0].left_until_done = Some(5);
+        let out = add_magnet(&mut trmv);
+        assert!(
+            out.ends_with("-w Already loaded (incomplete) (id: 6): added.pdf\n"),
+            "{out}"
+        );
     }
 
     fn new_mock<F: FnOnce(&mut Trctl<MockRequest, MockCon>)>(f: F) {

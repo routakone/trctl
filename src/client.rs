@@ -562,6 +562,8 @@ impl TorrentCli for SyncRequest {
 pub struct MockRequest {
     pub mock_data: Vec<Torrent>,
     pub fail_rpc: bool,
+    /// Answer that the torrent to add already is there
+    pub duplicate: bool,
 }
 
 impl Default for MockRequest {
@@ -577,6 +579,7 @@ impl Default for MockRequest {
             ]
             .to_vec(),
             fail_rpc: false,
+            duplicate: false,
         }
     }
 }
@@ -587,10 +590,21 @@ impl TorrentCli for MockRequest {
     }
 
     fn torrent_add(&mut self, _args: TorrentAddArgs) -> Result<TorrentAdded> {
-        Ok(TorrentAdded::TorrentAdded {
-            id: Some(6),
-            name: Some("added.pdf".into()),
-            hash_string: Some("03a4f88adee883a3a135f10042442894af4167f7".into()),
+        let id = Some(6);
+        let name = Some("added.pdf".into());
+        let hash_string = Some("03a4f88adee883a3a135f10042442894af4167f7".into());
+        Ok(if self.duplicate {
+            TorrentAdded::TorrentDuplicate {
+                id,
+                hash_string,
+                name,
+            }
+        } else {
+            TorrentAdded::TorrentAdded {
+                id,
+                hash_string,
+                name,
+            }
         })
     }
 

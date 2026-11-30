@@ -73,6 +73,14 @@ fn strftime(time: u64) -> Result<String> {
     Ok(OffsetDateTime::from(d).format(&format)?)
 }
 
+fn complete_str(complete: Option<bool>) -> &'static str {
+    match complete {
+        Some(true) => "completed",
+        Some(false) => "incomplete",
+        None => "unknown",
+    }
+}
+
 pub mod imps {
     use std::io::{Result, Stdin};
 
@@ -367,7 +375,7 @@ impl<NV: NotifyView> View for Notifier<NV> {
                     ByteSize(res.left)
                 );
                 if res.exists.is_some() {
-                    msg.push_str(" [have]");
+                    msg.push_str(" [again]");
                 }
                 if res.full {
                     msg.push_str(" [full]");
@@ -382,11 +390,7 @@ impl<NV: NotifyView> View for Notifier<NV> {
                 Urgency::Normal,
                 &format!(
                     "Already loaded ({}) (id: {})",
-                    if res.exists.is_some() {
-                        "completed"
-                    } else {
-                        "incomplete"
-                    },
+                    complete_str(res.complete),
                     id.ok_or_else(|| anyhow!("no id"))?
                 ),
                 Some(name.as_ref().ok_or_else(|| anyhow!("no name"))?),
@@ -595,7 +599,7 @@ impl<O: WriteColor, I: ReadLine> View for Console<O, I> {
         }
 
         self.yesno(&format!(
-            "'{}' exists (modified {}). Download again",
+            "'{}' has been added before ({}). Download again",
             &String::from_utf8_lossy(name),
             strftime(modified)?,
         ))
@@ -643,7 +647,7 @@ impl<O: WriteColor, I: ReadLine> View for Console<O, I> {
             TorrentAdded::TorrentAdded { name, .. } => {
                 let mut status = String::new();
                 if res.exists.is_some() {
-                    status.push_str("have ");
+                    status.push_str("again ");
                 }
                 if res.full {
                     status.push_str("full ");
@@ -660,11 +664,7 @@ impl<O: WriteColor, I: ReadLine> View for Console<O, I> {
             TorrentAdded::TorrentDuplicate { id, name, .. } => print_warn!(
                 &mut self.log,
                 "Already loaded ({}) (id: {}): {}",
-                if res.exists.is_some() {
-                    "completed"
-                } else {
-                    "incomplete"
-                },
+                complete_str(res.complete),
                 id.ok_or_else(|| anyhow!("no id"))?,
                 name.as_ref().ok_or_else(|| anyhow!("no name"))?
             ),
