@@ -365,6 +365,33 @@ mod tests {
     }
 
     #[test]
+    fn none_and_values() {
+        let dir = std::env::temp_dir().join(format!("trctl-test-values-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("config.toml");
+        std::fs::write(
+            &path,
+            "rpc_user = \"me\"\nrpc_pass = \"None\"\ncopydir = \"/copies\"\n\
+             color = true\ndst_free_space_to_leave = \"2 GiB\"\n",
+        )
+        .unwrap();
+        let cfg = Config::load_path(&path).unwrap();
+        assert_eq!(cfg.rpc_user.as_deref(), Some("me"));
+        assert_eq!(cfg.rpc_pass, None);
+        assert_eq!(cfg.copydir, Some(PathBuf::from("/copies")));
+        assert_eq!(cfg.color, Some(true));
+        assert_eq!(cfg.dst_free_space_to_leave.as_u64(), 2 * 1024 * 1024 * 1024);
+        // what the file leaves out has its default
+        assert!(cfg.ask_existing);
+
+        std::fs::write(&path, "color = \"none\"\ncopydir = \"none\"\n").unwrap();
+        let cfg = Config::load_path(&path).unwrap();
+        assert_eq!(cfg.color, None);
+        assert_eq!(cfg.copydir, None);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn new_config_is_private() {
         let dir = std::env::temp_dir().join(format!("trctl-test-{}", std::process::id()));
         let path = dir.join("sub").join("config.toml");

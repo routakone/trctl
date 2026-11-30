@@ -36,7 +36,7 @@ base32 = { version = "0.5" }
 regex = "1.5.4"
 notify-rust = { version = "4.5.5" }
 byte-unit = { version = "5.0", features = ["std", "serde", "byte"], default-features = false }
-toml = "0.8.19"
+toml = "1"
 termcolor = "1.4.1"
 tracing = "0.1.40"
 tracing-subscriber = { version = "0.3.18", features = ["tracing-log", "env-filter"] }
