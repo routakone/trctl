@@ -89,7 +89,7 @@ pub struct QueryCmd {
     /// Match moved and finished torrents
     #[arg(long)]
     pub cleanable: bool,
-    /// All the strings have to match instead of one
+    /// All the strings and all the trackers have to match instead of one
     #[arg(long)]
     pub and: bool,
     /// Exact match on torrent name
@@ -382,33 +382,13 @@ impl<'x> TorrentFilter<'x> {
         }
 
         if !self.trackers.is_empty() {
-            let mut found = false;
-            if self.qcmd.exact {
-                for tqs in &self.trackers {
-                    for tracker in tor.trackers.as_ref()? {
-                        if tqs.is_match(&tracker.announce) {
-                            found = true;
-                            break;
-                        }
-                    }
-                    if found {
-                        break;
-                    }
-                }
+            let trackers = tor.trackers.as_ref()?;
+            let matches = |tqs: &Regex| trackers.iter().any(|t| tqs.is_match(&t.announce));
+            let found = if self.qcmd.and {
+                self.trackers.iter().all(matches)
             } else {
-                for tracker in tor.trackers.as_ref()? {
-                    found = true;
-                    for tqs in &self.trackers {
-                        if !tqs.is_match(&tracker.announce) {
-                            found = false;
-                            break;
-                        }
-                    }
-                    if found {
-                        break;
-                    }
-                }
-            }
+                self.trackers.iter().any(matches)
+            };
             if !found {
                 return Some(false);
             }
@@ -848,6 +828,44 @@ mod tests {
         assert_ne!(filter.filter_is_cleanable(&tor), Some(true));
         tor.download_dir = Some("/hello".to_string());
         assert_eq!(filter.filter_is_cleanable(&tor), Some(true));
+    }
+
+    #[test]
+    fn filter_trackers() {
+        let tracker = |announce: &str| transmission_rpc::types::Trackers {
+            id: 0,
+            announce: announce.to_string(),
+            scrape: String::new(),
+            sitename: String::new(),
+            tier: 0,
+        };
+        let builder = Config::get("tester");
+        let mut tor = new_torrent();
+        tor.trackers = Some(vec![
+            tracker("http://one.example/announce"),
+            tracker("http://two.example/announce"),
+        ]);
+        let matches = |tor: &Torrent, trackers: &[&str], and, exact| {
+            let qcmd = QueryCmd {
+                trackers: trackers.iter().map(ToString::to_string).collect(),
+                and,
+                exact,
+                ..QueryCmd::default()
+            };
+            let filter = builder.new_filter(&qcmd).unwrap();
+            filter.torrent_filter(tor) == Some(true)
+        };
+        let one = "http://one.example/announce";
+        assert!(matches(&tor, &["one"], false, false));
+        assert!(matches(&tor, &["one", "three"], false, false));
+        assert!(!matches(&tor, &["three"], false, false));
+        assert!(matches(&tor, &["one", "two"], true, false));
+        assert!(!matches(&tor, &["one", "three"], true, false));
+        assert!(!matches(&tor, &["one"], false, true));
+        assert!(matches(&tor, &[one, "three"], false, true));
+        assert!(!matches(&tor, &[one, "three"], true, true));
+        tor.trackers = None;
+        assert!(!matches(&tor, &["one"], false, false));
     }
 
     #[test]
