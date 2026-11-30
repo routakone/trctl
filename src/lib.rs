@@ -390,7 +390,8 @@ impl<T: TorrentCli, O: WriteColor, I: ReadLine> Trctl<T, Console<O, I>> {
                 };
                 match Self::selectids(&mut self.console, &filtered, None, self.interactive) {
                     Ok(selected) => {
-                        self.erase_selected(&selected, &torrents, delete_data)
+                        // the selection is of the torrents that matched, not of all
+                        self.erase_selected(&selected, &filtered, delete_data)
                             .context("erase_selected")?;
                     }
                     Err(err) => {
@@ -450,10 +451,10 @@ impl<T: TorrentCli, O: WriteColor, I: ReadLine> Trctl<T, Console<O, I>> {
         }
     }
 
-    fn erase_selected(
+    fn erase_selected<TOR: Borrow<Torrent>>(
         &mut self,
         selected: &[usize],
-        torrents: &[Torrent],
+        torrents: &[TOR],
         delete_data: bool,
     ) -> Result<()> {
         if selected.is_empty() {
@@ -466,7 +467,7 @@ impl<T: TorrentCli, O: WriteColor, I: ReadLine> Trctl<T, Console<O, I>> {
                 self.console.log(),
                 "{}: {}",
                 msg,
-                torrents[i].name.as_deref().unwrap_or("<unknown>")
+                torrents[i].borrow().name.as_deref().unwrap_or("<unknown>")
             )?;
         }
 
@@ -475,6 +476,7 @@ impl<T: TorrentCli, O: WriteColor, I: ReadLine> Trctl<T, Console<O, I>> {
             .iter()
             .map(|&i| {
                 Ok(torrents[i]
+                    .borrow()
                     .hash_string
                     .as_ref()
                     .context("undefined hash")?
@@ -487,7 +489,7 @@ impl<T: TorrentCli, O: WriteColor, I: ReadLine> Trctl<T, Console<O, I>> {
             let (_, mut errors): (Vec<_>, Vec<_>) = selected
                 .iter()
                 .map(|&i| -> Result<()> {
-                    let it = &torrents[i];
+                    let it = torrents[i].borrow();
                     let d = it
                         .download_dir
                         .as_ref()
@@ -854,6 +856,19 @@ mod tests {
             );
             //"ID     Done     Have     Size       ETA       Up     Down  Ratio  Status     Name\n\
             //70   100%     2.4G     2.4G   Unknown        0        0    0.8  Idle       dl//testing.pdf\n\
+        });
+    }
+
+    #[test]
+    fn mock_erase_files() {
+        new_mock(|trctl| {
+            let mut qcmd = QueryCmd::default();
+            qcmd.strs.push("testing3.pdf".to_string());
+            qcmd.files = true;
+            trctl.console.input.input = "y\n".to_string();
+            trctl.erase(qcmd, false).unwrap();
+            let out = trctl.console.log.to_string().unwrap();
+            assert!(out.ends_with("erase: testing3.pdf\n"), "{out}");
         });
     }
 
