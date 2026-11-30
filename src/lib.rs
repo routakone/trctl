@@ -12,6 +12,7 @@ pub mod errors;
 pub mod torrent;
 
 use base64::Engine as _;
+#[cfg(feature = "sqlite")]
 use db::DBSqlite;
 use std::borrow::Borrow;
 use std::convert::TryFrom as _;
@@ -316,6 +317,7 @@ impl<C: TorrentCli, V: View> Trmv<C, V> {
         let full = add_args.paused.context("undefined paused")?;
         let response = self.client.torrent_add(add_args)?;
         // TODO don't insert if it was found in the db
+        #[cfg(feature = "sqlite")]
         self.db.store(hsh)?;
         // TODO check hash returned matches above?
         let complete = match &response {

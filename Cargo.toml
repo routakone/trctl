@@ -46,7 +46,7 @@ toml = "0.8.19"
 termcolor = "1.4.1"
 tracing = "0.1.40"
 tracing-subscriber = { version = "0.3.18", features = ["tracing-log", "env-filter"] }
-rusqlite = { version = "0.34.0" }
+rusqlite = { version = "0.34.0", optional = true }
 time = { version = "0.3.36", features = [ "formatting", "macros" ] }
 xdg = { version = "2.5.2", optional = true }
 
@@ -63,4 +63,4 @@ lto = "fat"
 
 [features]
 default = ["sqlite"]
-sqlite = ["dep:xdg"]
+sqlite = ["dep:xdg", "dep:rusqlite"]

@@ -4,6 +4,7 @@ use crate::console::imps::tests::{MockCon, MockReader, MockView};
 use crate::console::{
     Console, Dbus, DefCon, DefLog, Notifier, ReadLine, StdLog, Unprivileged, View,
 };
+#[cfg(feature = "sqlite")]
 use crate::db::DBSqlite;
 use crate::errors::*;
 use crate::{Trctl, Trmv};
@@ -163,6 +164,8 @@ pub struct Builder<C> {
     pub cfg: Config,
     fclient: fn(&Self) -> Result<C>,
     pub interactive: bool,
+    // names the directory of the database
+    #[cfg_attr(not(feature = "sqlite"), allow(dead_code))]
     name: String,
 }
 
