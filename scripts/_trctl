@@ -86,7 +86,7 @@ _arguments "${_arguments_options[@]}" : \
 '--existing[Whether the torrent already has files in the dldir]' \
 '-h[Print help]' \
 '--help[Print help]' \
-'*::path -- Path to the torrent file:_files' \
+'*::path -- Path to the torrent file, which is removed once the daemon has the torrent:_files' \
 && ret=0
 ;;
 (add-url)
@@ -95,7 +95,7 @@ _arguments "${_arguments_options[@]}" : \
 '--existing[Whether the torrent already has files in the dldir]' \
 '-h[Print help]' \
 '--help[Print help]' \
-'*::url -- Url to a torrent file or a magnet link:_default' \
+'*::url -- Magnet link:_default' \
 && ret=0
 ;;
 (q|qu|que|quer|query|rm|erase|clean|start|stop|start-now|verify|reannounce|list-trackers)
@@ -254,8 +254,8 @@ esac
 (( $+functions[_trctl_commands] )) ||
 _trctl_commands() {
     local commands; commands=(
-'add:Add torrent file' \
-'add-url:Add magnet link or a torrent file from url' \
+'add:Add torrent files and remove them' \
+'add-url:Add magnet links' \
 'query:Query torrents' \
 'rm:Remove torrent and its data' \
 'erase:Remove torrent but leave downloaded data in place' \
@@ -307,8 +307,8 @@ _trctl__gen-torrents_commands() {
 (( $+functions[_trctl__help_commands] )) ||
 _trctl__help_commands() {
     local commands; commands=(
-'add:Add torrent file' \
-'add-url:Add magnet link or a torrent file from url' \
+'add:Add torrent files and remove them' \
+'add-url:Add magnet links' \
 'query:Query torrents' \
 'rm:Remove torrent and its data' \
 'erase:Remove torrent but leave downloaded data in place' \

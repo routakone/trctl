@@ -14,7 +14,8 @@ A transmission daemon torrent client
 * Fast way to work with torrents in batches.
 
 * Makes it possible to directly send torrents to the transmission daemon from
-  your web browser (desktop files included).
+  your web browser (desktop files included). A torrent file is removed once the
+  daemon has the torrent.
 
 * The torrents are added in a stopped state if the disk space would not be
   enough to hold all the downloading torrents when they are finished (taking

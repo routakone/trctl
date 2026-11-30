@@ -38,7 +38,7 @@ pub struct Cli {
 // See https://docs.rs/clap/latest/clap/_derive/index.html#terminology
 #[derive(Subcommand, Debug)]
 pub enum CliSub {
-    /// Add torrent file
+    /// Add torrent files and remove them
     Add {
         /// Download directory
         #[arg(long)]
@@ -46,10 +46,10 @@ pub enum CliSub {
         /// Whether the torrent already has files in the dldir
         #[arg(long)]
         existing: bool,
-        /// Path to the torrent file
+        /// Path to the torrent file, which is removed once the daemon has the torrent
         path: Vec<PathBuf>,
     },
-    /// Add magnet link or a torrent file from url
+    /// Add magnet links
     AddUrl {
         /// Download directory
         #[arg(long)]
@@ -57,7 +57,7 @@ pub enum CliSub {
         /// Whether the torrent already has files in the dldir
         #[arg(long)]
         existing: bool,
-        /// Url to a torrent file or a magnet link
+        /// Magnet link
         url: Vec<Url>,
     },
     /// Query torrents
