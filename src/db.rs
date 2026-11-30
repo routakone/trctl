@@ -66,7 +66,8 @@ impl DB for DBSqlite {
             .as_secs();
         conn.execute(
             "INSERT OR IGNORE INTO torrents (hash, timestamp) VALUES (?1, ?2);",
-            (hsh, timestamp),
+            // sqlite has only signed integers
+            (hsh, i64::try_from(timestamp)?),
         )?;
         Ok(())
     }
@@ -84,8 +85,42 @@ impl DB for DBSqlite {
             ",
         )?;
         if let Some(res) = statement.query([hsh])?.next()? {
-            return Ok(res.get(0)?);
+            let timestamp: Option<i64> = res.get(0)?;
+            return Ok(timestamp.map(u64::try_from).transpose()?);
         }
         Ok(None)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn store_and_has() {
+        let dir = std::env::temp_dir().join(format!("trctl-test-db-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("fetched.sqlite3");
+        let before = SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .unwrap()
+            .as_secs();
+
+        let mut db = DBSqlite::new(Some(path.clone()));
+        assert_eq!(db.has("abc").unwrap(), None);
+        db.store("abc").unwrap();
+        let stored = db.has("abc").unwrap().unwrap();
+        assert!(stored >= before);
+
+        // another connection finds it, and storing again keeps the first time
+        let mut db = DBSqlite::new(Some(path));
+        db.store("abc").unwrap();
+        assert_eq!(db.has("abc").unwrap(), Some(stored));
+        assert_eq!(db.has("def").unwrap(), None);
+        std::fs::remove_dir_all(dir).unwrap();
+
+        let mut db = DBSqlite::new(None);
+        db.store("abc").unwrap();
+        assert_eq!(db.has("abc").unwrap(), None);
     }
 }
