@@ -206,7 +206,7 @@ impl<C: TorrentCli> Builder<C> {
 
     #[cfg(feature = "sqlite")]
     pub fn sqlitedbpath(&self) -> Result<PathBuf> {
-        let xdg_dirs = xdg::BaseDirectories::with_prefix(&self.name)?;
+        let xdg_dirs = xdg::BaseDirectories::with_prefix(&self.name);
         Ok(xdg_dirs.place_data_file("fetched.sqlite3")?)
     }
 
