@@ -15,8 +15,6 @@ const CONFIG_NAME: &str = env!("CARGO_PKG_NAME");
 #[derive(Parser, Debug)]
 #[command(name = NAME, about = "My trmv.")]
 pub struct Cli {
-    #[arg(long, short)]
-    pub debug: bool,
     #[command(subcommand)]
     pub cmd: Command,
 }
