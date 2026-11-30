@@ -174,6 +174,7 @@ impl Builder<MockRequest> {
     pub fn mock_trctl(self, log: StdLog<Buffer>) -> Result<Trctl<MockRequest, MockCon>> {
         let client = self.new_client()?;
         Ok(Trctl {
+            copydir: self.cfg.copydir,
             dldirs: self.cfg.dldirs,
             dst_free_space_to_leave: 10,
             interactive: true,
@@ -269,6 +270,7 @@ impl<C: TorrentCli> Builder<C> {
         Ok(Trctl {
             interactive: self.interactive,
             verify: self.cfg.verify,
+            copydir: self.cfg.copydir,
             dldirs: self.cfg.dldirs,
             is_remote: Self::is_remote(&self.cfg.rpc_url, self.cfg.force_not_remote),
             dst_free_space_to_leave: self.cfg.dst_free_space_to_leave.as_u64(),

@@ -25,7 +25,8 @@ checkstatus() {
 copytorrent() {
   local copydir
   # Move when completed because cannot copy magnet links before they are downloaded
-  copydir=$torrentroot/torrents
+  # TR_COPYDIR is the copydir of the configuration, which is where add looks for them
+  copydir=${TR_COPYDIR:-$torrentroot/torrents}
 
   if [ ! -f "$copydir"/"$hsh".torrent ]; then
     # Don't fail in case we aren't transmission user and don't have permission to transmission's private

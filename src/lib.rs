@@ -353,6 +353,7 @@ impl<C: TorrentCli, V: View> Trmv<C, V> {
 pub struct Trctl<T, C> {
     client: Client<T>,
     pub console: C,
+    copydir: Option<PathBuf>,
     dldirs: Vec<PathBuf>,
     verify: bool,
     pub interactive: bool,
@@ -684,6 +685,11 @@ impl<T: TorrentCli, O: WriteColor, I: ReadLine> Trctl<T, Console<O, I>> {
                     .ok_or_else(|| anyhow!("torrent hash missing"))?,
             );
             p.env("TR_TORRENT_DESTINATION", destination);
+            // without it move.sh keeps the torrent files in <base_dir>/torrents
+            match self.copydir {
+                Some(ref copydir) => p.env("TR_COPYDIR", copydir),
+                None => p.env_remove("TR_COPYDIR"),
+            };
             let status = p.status()?;
             if !status.success() {
                 last_error = status.code();
