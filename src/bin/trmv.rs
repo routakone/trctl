@@ -1,9 +1,9 @@
 use clap::Parser;
 use std::path::PathBuf;
+use tracing::{event, span, Level};
 use trctl::client::SyncRequest;
 use trctl::config::{Builder, Config};
 use trctl::console::{Dbus, Logger, Notifier, View as _};
-use tracing::{event, span, Level};
 use trctl::errors::*;
 use trctl::AddArgs;
 use trctl::TorrentLoc;
@@ -78,7 +78,7 @@ fn run_logged(builder: Builder<SyncRequest>) -> Result<()> {
         if let Err(ref err) = res {
             if let Some(NothingToDo(_)) = err.downcast_ref::<NothingToDo>() {
             } else if count <= 3 && trmv.view.ask_retry(err)? {
-                continue
+                continue;
             }
         }
         return res;

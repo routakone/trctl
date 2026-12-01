@@ -351,14 +351,16 @@ mod tests {
 
     #[test]
     fn is_remote() {
-        let remote = |url: &str, force| {
-            Builder::<MockRequest>::is_remote(&Url::parse(url).unwrap(), force)
-        };
+        let remote =
+            |url: &str, force| Builder::<MockRequest>::is_remote(&Url::parse(url).unwrap(), force);
         assert!(!remote("http://127.0.0.1:9091/transmission/rpc", false));
         assert!(!remote("http://127.1.2.3:9091/transmission/rpc", false));
         assert!(!remote("http://[::1]:9091/transmission/rpc", false));
         assert!(!remote("http://localhost:9091/transmission/rpc", false));
-        assert!(remote("http://127.example.org:9091/transmission/rpc", false));
+        assert!(remote(
+            "http://127.example.org:9091/transmission/rpc",
+            false
+        ));
         assert!(remote("http://192.168.1.2:9091/transmission/rpc", false));
         assert!(remote("http://[2001:db8::1]:9091/transmission/rpc", false));
         assert!(!remote("http://192.168.1.2:9091/transmission/rpc", true));
