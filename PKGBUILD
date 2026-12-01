@@ -3,11 +3,12 @@
 pkgname=trctl
 pkgdesc="A transmission daemon CLI"
 url="https://github.com/user827/trctl.git"
-pkgver=2.7.7
+# Taken from the checkout. With no pkgver() makepkg leaves this file alone
+pkgver=$(git describe | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g')
 pkgrel=1
 arch=('x86_64')
 license=('Apache-2.0')
-source=("$pkgname::git+file://$PWD?signed")
+source=("$pkgname::git+file://$PWD#commit=$(git rev-parse HEAD)?signed")
 # the scripts use rsync, flock from util-linux and systemd-cat
 depends=(gcc-libs glibc sqlite bash coreutils findutils rsync util-linux systemd)
 optdepends=('transmission-cli: the daemon, when it runs on this host'
@@ -23,11 +24,6 @@ backup=(
 )
 
 _release=release
-
-pkgver() {
-  cd "$pkgname"
-  git describe | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g'
-}
 
 prepare() {
   cd "$pkgname"

@@ -30,7 +30,7 @@ A transmission daemon torrent client
 
 ## Installing
 
-- Copy aur/PKGBUILD to project root, modify it as need and run `makepkg`
+- Run `makepkg --install --syncdeps` in the project root
 
 ## Setup
 
