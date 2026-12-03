@@ -1,12 +1,12 @@
 [package]
 name = "trctl"
 description = "A transmission daemon CLI"
-repository = "https://github.com/user827/trctl"
+repository = "https://github.com/routakone/trctl"
 license = "Apache-2.0"
 keywords = ["torrent", "transmission", "cli"]
 version = "2.8.0"
 edition = "2021"
-authors = ["user827"]
+authors = ["routakone"]
 readme = "README.md"
 exclude = [
   "/.gitignore",

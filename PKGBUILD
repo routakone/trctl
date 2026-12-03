@@ -2,7 +2,7 @@
 
 pkgname=trctl
 pkgdesc="A transmission daemon CLI"
-url="https://github.com/user827/trctl.git"
+url="https://github.com/routakone/trctl.git"
 # Taken from the checkout. With no pkgver() makepkg leaves this file alone
 pkgver=$(git describe | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g')
 pkgrel=1
@@ -15,7 +15,7 @@ optdepends=('transmission-cli: the daemon, when it runs on this host'
             's-nail: mail when a torrent has completed')
 makedepends=(cargo git mold)
 sha256sums=(SKIP)
-validpgpkeys=(D47AF080A89B17BA083053B68DFE60B7327D52D6) # user827
+validpgpkeys=(D47AF080A89B17BA083053B68DFE60B7327D52D6) # routakone
 options=(strip)
 
 backup=(
